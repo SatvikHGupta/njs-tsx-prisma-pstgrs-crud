@@ -1,0 +1,120 @@
+version: "3.9"
+services:
+
+  # PostgreSQL database service
+  db:
+    # PostgreSQL 17 Alpine image use karta hai
+    image: postgres:17-alpine
+
+    # Container fail/restart hone par automatically restart karta hai
+    restart: always
+
+    # PostgreSQL credentials aur database name set karta hai
+    environment:
+      # PostgreSQL username set karta hai
+      POSTGRES_USER: ${POSTGRES_USER}
+
+      # PostgreSQL password set karta hai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+      # PostgreSQL database create karta hai
+      POSTGRES_DB: ${POSTGRES_DB}
+
+    # PostgreSQL data ko persistent volume mein store karta hai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    # PostgreSQL ready hai ya nahi check karta hai
+    healthcheck:
+      # PostgreSQL connection check karta hai
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+
+      # Har 5 seconds mein health check karta hai
+      interval: 5s
+
+      # Health check ke liye maximum 5 seconds wait karta hai
+      timeout: 5s
+
+      # 10 failed checks ke baad unhealthy mark karta hai
+      retries: 10
+
+
+  # Prisma migrations aur seed run karne wala service
+  migrate:
+    # Application image build karta hai 
+    build:
+      # Current directory ko build context banata hai
+      context: .
+
+      # Dockerfile specify karta hai
+      dockerfile: Dockerfile
+
+    # Database migrations apply karke seed data insert karta hai 1 baar only 
+    command: ["sh", "-c", "npx prisma migrate deploy && npx tsx prisma/seed.ts"]
+
+    # DB healthy hone ke baad migrate service start karta hai
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # Database connection URL set karta hai
+    environment:
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public"
+
+    # Migration complete hone ke baad container restart nahi karta
+    restart: "no"
+
+
+  # Next.js application service
+  app:
+    # Application image build karta hai
+    build:
+      # Current directory ko build context banata hai
+      context: .
+
+      # Dockerfile specify karta hai
+      dockerfile: Dockerfile
+
+    # Application fail/restart hone par automatically restart karta hai
+    restart: always
+
+    # DB healthy aur migration successful hone ke baad app start karta hai
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+    # Application environment variables set karta hai
+    environment:
+      # PostgreSQL connection URL set karta hai
+      DATABASE_URL: "postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public"
+
+      # Node.js ko production mode mein run karta hai
+      NODE_ENV: production
+
+      # NextAuth ke liye secret set karta hai
+      AUTH_SECRET: ${AUTH_SECRET}
+
+      # GitHub OAuth Client ID set karta hai
+      AUTH_GITHUB_ID: ${AUTH_GITHUB_ID}
+
+      # GitHub OAuth Client Secret set karta hai
+      AUTH_GITHUB_SECRET: ${AUTH_GITHUB_SECRET}
+
+      # NextAuth ko proxy/host environment par trust karne deta hai
+      AUTH_TRUST_HOST: "true"
+
+    # Host port 3000 ko container port 3000 se map karta hai
+    ports:
+      - "3000:3000"
+
+
+# PostgreSQL ke liye persistent Docker volume define karta hai
+volumes:
+  # Database data ko container delete hone ke baad bhi preserve karta hai
+  pgdata:
+
+# 
+network:
+  # ho jaayga no = docker compose -f docker-compose.prod.yml up - abhi karke sounga= haa me abhi itna push karke link send kar deta hu
