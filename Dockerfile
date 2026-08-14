@@ -75,20 +75,10 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # Prisma schema aur migrations copy karta hai
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 
-# Generated Prisma engine/client files copy karta hai
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.prisma ./node_modules/.prisma
-
-# Prisma Client package copy karta hai
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
-
-# Prisma CLI package copy karta hai
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/prisma ./node_modules/prisma
-
-# Prisma CLI executable copy karta hai
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/.bin ./node_modules/.bin
-
-# Seed script ke liye tsx package copy karta hai
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules/tsx ./node_modules/tsx
+# Poora node_modules copy karta hai (tsx, esbuild, prisma CLI, sab dependencies
+# ke saath) - individual subfolders copy karne se tsx jaisi packages ki
+# transitive dependencies (esbuild) miss ho jaati thi, isiliye poora folder.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
 
 # Application ko non-root user se run karta hai
 USER nextjs

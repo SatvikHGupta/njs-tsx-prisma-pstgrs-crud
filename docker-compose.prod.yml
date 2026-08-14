@@ -37,6 +37,9 @@ services:
 
       # 10 failed checks ke baad unhealthy mark karta hai
       retries: 10
+      
+    networks:
+      - app-net
 
 
   # Prisma migrations aur seed run karne wala service
@@ -63,6 +66,9 @@ services:
 
     # Migration complete hone ke baad container restart nahi karta
     restart: "no"
+    
+    networks:
+      - app-net
 
 
   # Next.js application service
@@ -108,6 +114,8 @@ services:
     # Host port 3000 ko container port 3000 se map karta hai
     ports:
       - "3000:3000"
+    networks:
+      - app-net
 
 
 # PostgreSQL ke liye persistent Docker volume define karta hai
@@ -116,5 +124,5 @@ volumes:
   pgdata:
 
 # 
-network:
-  # ho jaayga no = docker compose -f docker-compose.prod.yml up - abhi karke sounga= haa me abhi itna push karke link send kar deta hu
+networks:
+  app-net:

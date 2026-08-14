@@ -1,8 +1,11 @@
+import { unstable_noStore as noStore } from "next/cache";
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { formatName } from "@/lib/utils";
 
 export default async function Posts() {
+  noStore();
+
   const posts = await prisma.post.findMany({
     include: {
       author: true,
@@ -12,10 +15,6 @@ export default async function Posts() {
     },
     orderBy: {
       createdAt: "desc",
-    },
-    cacheStrategy: {
-      ttl: 60,
-      swr: 60,
     },
   });
 
